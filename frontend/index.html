@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduPlatform - Online Courses</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+    <header class="bg-indigo-600 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold tracking-tight">🎓 EduPlatform</h1>
+            <span class="text-sm bg-indigo-700 px-3 py-1 rounded-full">Microservices UI</span>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8 flex-grow w-full">
+        <div class="mb-8 flex flex-col sm:flex-row gap-4 justify-between items-center">
+            <input type="text" id="searchInput" placeholder="Search courses..." 
+                class="w-full sm:w-96 px-4 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <div class="text-sm text-slate-500" id="courseCount">Showing courses</div>
+        </div>
+
+        <div id="coursesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+        <!-- Centered Notification Modal Popup -->
+        <div id="notificationModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center z-50 transition-opacity">
+            <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4 transform transition-all text-center border border-slate-100">
+                <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+                    🎉
+                </div>
+                <h3 class="text-xl font-bold text-slate-900 mb-2">Purchase Successful!</h3>
+                <p id="notifText" class="text-sm text-slate-600 mb-6 font-mono bg-slate-50 p-3 rounded-lg border border-slate-200">Details...</p>
+                <button onclick="closeNotification()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-xl transition-colors shadow-sm">
+                    Got it
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const initialCourses = [
+            { id: "kotlin-101", title: "Advanced Kotlin & Ktor Microservices", description: "Learn how to build scalable backend services using Kotlin and Ktor.", price: 49.99, category: "Development", saved: false },
+            { id: "docker-devops", title: "Docker & Kubernetes Masterclass", description: "Containerize applications and orchestrate them seamlessly with Docker Compose.", price: 39.99, category: "DevOps", saved: false },
+            { id: "frontend-ui", title: "Modern UI/UX Design Principles", description: "Design stunning user interfaces with Tailwind CSS and interactive microservices flow.", price: 29.99, category: "Design", saved: false }
+        ];
+
+        let allCourses = [...initialCourses];
+
+        async function loadCourses() {
+            try {
+                const res = await fetch('/api/courses');
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data) && data.length > 0) allCourses = data;
+                }
+            } catch (err) {
+                console.log("Using default courses list");
+            }
+            renderCourses(allCourses);
+        }
+
+        function renderCourses(courses) {
+            const grid = document.getElementById("coursesGrid");
+            grid.innerHTML = "";
+            document.getElementById("courseCount").innerText = `Showing ${courses.length} courses`;
+
+            courses.forEach(course => {
+                const card = document.createElement("div");
+                card.className = "bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow";
+                card.innerHTML = `
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-xs font-semibold bg-indigo-50 text-indigo-600 px-2.5 py-1 rounded-md">${course.category || 'Course'}</span>
+                            <button onclick="toggleSave('${course.id}')" class="text-slate-400 hover:text-rose-500 transition-colors text-lg">
+                                ${course.saved ? '❤️' : '🤍'}
+                            </button>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-900 mb-2">${course.title}</h3>
+                        <p class="text-sm text-slate-600 mb-4">${course.description}</p>
+                    </div>
+                    <div class="px-6 pb-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+                        <span class="text-xl font-extrabold text-slate-900">$${course.price}</span>
+                        <button onclick="buyCourse('${course.id}', ${course.price})" 
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors shadow-sm">
+                            Buy Now
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function toggleSave(id) {
+            const c = allCourses.find(item => item.id === id);
+            if (c) {
+                c.saved = !c.saved;
+                renderCourses(allCourses);
+            }
+        }
+
+        async function buyCourse(courseId, amount) {
+            try {
+                const response = await fetch('/api/payments/buy', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ courseId, userId: "margarita_dev", amount })
+                });
+                const data = await response.json();
+                showNotification(`${data.message}\nTransaction ID: ${data.transactionId}`);
+            } catch (err) {
+                showNotification(`❌ Error connecting to Payment Service backend.`);
+            }
+        }
+
+        function showNotification(msg) {
+            document.getElementById("notifText").innerText = msg;
+            document.getElementById("notificationModal").classList.remove("hidden");
+        }
+
+        function closeNotification() {
+            document.getElementById("notificationModal").classList.add("hidden");
+        }
+
+        document.getElementById("searchInput").addEventListener("input", (e) => {
+            const q = e.target.value.toLowerCase();
+            const filtered = allCourses.filter(c => c.title.toLowerCase().includes(q) || c.description.toLowerCase().includes(q));
+            renderCourses(filtered);
+        });
+
+        loadCourses();
+    </script>
+</body>
+</html>
