@@ -9,6 +9,8 @@ services:
     depends_on:
       - course-service
       - payment-service
+      - auth-service
+      - profile-service
 
   course-service:
     image: magakharatyan/lab3-kotlin-service:latest
@@ -19,3 +21,13 @@ services:
     build: ./payment-service
     ports:
       - "5001:5001"
+
+  auth-service:
+    build: ./auth-service
+    ports:
+      - "5002:5002"
+
+  profile-service:
+    build: ./profile-service
+    ports:
+      - "5003:5003"

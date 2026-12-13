@@ -8,20 +8,79 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
     <header class="bg-indigo-600 text-white shadow-md">
-        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap gap-3 justify-between items-center">
             <h1 class="text-2xl font-bold tracking-tight">🎓 EduPlatform</h1>
-            <span class="text-sm bg-indigo-700 px-3 py-1 rounded-full">Microservices UI</span>
+            <div class="flex items-center gap-3">
+                <span id="authStatusBadge" class="text-sm bg-indigo-700 px-3 py-1 rounded-full">Guest</span>
+                <button id="openAuthBtn" onclick="openAuthModal('login')" class="text-sm bg-white text-indigo-700 font-semibold px-3 py-1 rounded-lg hover:bg-indigo-50 transition-colors">
+                    Sign In / Register
+                </button>
+                <button id="logoutBtn" onclick="logout()" class="hidden text-sm bg-rose-500 hover:bg-rose-600 text-white font-semibold px-3 py-1 rounded-lg transition-colors">
+                    Logout
+                </button>
+            </div>
         </div>
     </header>
 
     <main class="max-w-7xl mx-auto px-4 py-8 flex-grow w-full">
         <div class="mb-8 flex flex-col sm:flex-row gap-4 justify-between items-center">
-            <input type="text" id="searchInput" placeholder="Search courses..." 
+            <input type="text" id="searchInput" placeholder="Search courses..."
                 class="w-full sm:w-96 px-4 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
             <div class="text-sm text-slate-500" id="courseCount">Showing courses</div>
         </div>
 
         <div id="coursesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+        <!-- Auth Modal -->
+        <div id="authModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center z-50">
+            <div class="bg-white rounded-2xl shadow-2xl p-6 max-w-md w-full mx-4 border border-slate-100">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 id="authModalTitle" class="text-xl font-bold text-slate-900">Sign In</h3>
+                    <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+                </div>
+                <p id="authPromptMsg" class="hidden text-xs text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2 mb-3"></p>
+                <div class="flex gap-2 mb-4">
+                    <button id="tabLogin" type="button" onclick="switchAuthTab('login')" class="flex-1 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white">Login</button>
+                    <button id="tabRegister" type="button" onclick="switchAuthTab('register')" class="flex-1 py-2 rounded-lg text-sm font-semibold bg-slate-100 text-slate-700">Register</button>
+                </div>
+
+                <!-- Separate Login Form -->
+                <form id="loginForm" onsubmit="submitLogin(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Email</label>
+                        <input type="email" id="loginEmail" required autocomplete="off" placeholder="user@example.com" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+                        <input type="password" id="loginPassword" required autocomplete="new-password" placeholder="••••••••" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                    </div>
+                    <p id="loginError" class="text-xs text-rose-600 hidden"></p>
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl transition-colors">
+                        Sign In
+                    </button>
+                </form>
+
+                <!-- Separate Register Form -->
+                <form id="registerForm" onsubmit="submitRegister(event)" class="space-y-3 hidden">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Name</label>
+                        <input type="text" id="registerName" autocomplete="off" placeholder="Margarita" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Email</label>
+                        <input type="email" id="registerEmail" required autocomplete="off" placeholder="newuser@example.com" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+                        <input type="password" id="registerPassword" required autocomplete="new-password" placeholder="••••••••" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                    </div>
+                    <p id="registerError" class="text-xs text-rose-600 hidden"></p>
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl transition-colors">
+                        Create Account
+                    </button>
+                </form>
+            </div>
+        </div>
 
         <!-- Centered Notification Modal Popup -->
         <div id="notificationModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center z-50 transition-opacity">
@@ -29,7 +88,7 @@
                 <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
                     🎉
                 </div>
-                <h3 class="text-xl font-bold text-slate-900 mb-2">Purchase Successful!</h3>
+                <h3 class="text-xl font-bold text-slate-900 mb-2">Notification</h3>
                 <p id="notifText" class="text-sm text-slate-600 mb-6 font-mono bg-slate-50 p-3 rounded-lg border border-slate-200">Details...</p>
                 <button onclick="closeNotification()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-xl transition-colors shadow-sm">
                     Got it
@@ -39,6 +98,10 @@
     </main>
 
     <script>
+        const TOKEN_KEY = "edu_auth_token";
+        const USER_KEY = "edu_auth_user";
+        let currentUser = null;
+
         const initialCourses = [
             { id: "kotlin-101", title: "Advanced Kotlin & Ktor Microservices", description: "Learn how to build scalable backend services using Kotlin and Ktor.", price: 49.99, category: "Development", saved: false },
             { id: "docker-devops", title: "Docker & Kubernetes Masterclass", description: "Containerize applications and orchestrate them seamlessly with Docker Compose.", price: 39.99, category: "DevOps", saved: false },
@@ -46,6 +109,189 @@
         ];
 
         let allCourses = [...initialCourses];
+
+        function isAuthenticated() {
+            const token = localStorage.getItem(TOKEN_KEY);
+            return Boolean(token && currentUser && currentUser.userId);
+        }
+
+        function getActiveUserId() {
+            return isAuthenticated() ? currentUser.userId : null;
+        }
+
+        function updateAuthUi() {
+            const badge = document.getElementById("authStatusBadge");
+            const openBtn = document.getElementById("openAuthBtn");
+            const logoutBtn = document.getElementById("logoutBtn");
+
+            if (isAuthenticated()) {
+                badge.innerText = `${currentUser.name} (${currentUser.userId})`;
+                openBtn.classList.add("hidden");
+                logoutBtn.classList.remove("hidden");
+            } else {
+                badge.innerText = "Guest";
+                openBtn.classList.remove("hidden");
+                logoutBtn.classList.add("hidden");
+            }
+        }
+
+        async function restoreSession() {
+            const token = localStorage.getItem(TOKEN_KEY);
+            const savedUser = localStorage.getItem(USER_KEY);
+            if (!token) {
+                currentUser = null;
+                updateAuthUi();
+                return;
+            }
+            if (savedUser) {
+                try { currentUser = JSON.parse(savedUser); } catch (_) {}
+            }
+            try {
+                const res = await fetch("/api/auth/me", {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                if (res.ok) {
+                    currentUser = await res.json();
+                    localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
+                } else {
+                    localStorage.removeItem(TOKEN_KEY);
+                    localStorage.removeItem(USER_KEY);
+                    currentUser = null;
+                }
+            } catch (_) {}
+            updateAuthUi();
+        }
+
+        function clearAuthForms() {
+            document.getElementById("loginForm").reset();
+            document.getElementById("registerForm").reset();
+            document.getElementById("loginError").classList.add("hidden");
+            document.getElementById("registerError").classList.add("hidden");
+        }
+
+        function openAuthModal(mode = "login", promptMessage = "") {
+            clearAuthForms();
+            switchAuthTab(mode);
+            const promptEl = document.getElementById("authPromptMsg");
+            if (promptMessage) {
+                promptEl.innerText = promptMessage;
+                promptEl.classList.remove("hidden");
+            } else {
+                promptEl.classList.add("hidden");
+            }
+            document.getElementById("authModal").classList.remove("hidden");
+        }
+
+        function closeAuthModal() {
+            clearAuthForms();
+            document.getElementById("authModal").classList.add("hidden");
+        }
+
+        function switchAuthTab(mode) {
+            const isReg = mode === "register";
+            document.getElementById("loginError").classList.add("hidden");
+            document.getElementById("registerError").classList.add("hidden");
+            document.getElementById("authModalTitle").innerText = isReg ? "Create Account" : "Sign In";
+            document.getElementById("loginForm").classList.toggle("hidden", isReg);
+            document.getElementById("registerForm").classList.toggle("hidden", !isReg);
+            document.getElementById("tabLogin").className = `flex-1 py-2 rounded-lg text-sm font-semibold ${!isReg ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700"}`;
+            document.getElementById("tabRegister").className = `flex-1 py-2 rounded-lg text-sm font-semibold ${isReg ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700"}`;
+        }
+
+        async function handleAuthSuccess(data) {
+            localStorage.setItem(TOKEN_KEY, data.token);
+            currentUser = { userId: data.userId, name: data.name, email: data.email };
+            localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
+            updateAuthUi();
+            closeAuthModal();
+            await syncFavoritesFromProfile();
+            renderCourses(filteredCourses());
+        }
+
+        async function submitLogin(event) {
+            event.preventDefault();
+            const errEl = document.getElementById("loginError");
+            errEl.classList.add("hidden");
+
+            const email = document.getElementById("loginEmail").value;
+            const password = document.getElementById("loginPassword").value;
+
+            try {
+                const res = await fetch("/api/auth/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    errEl.innerText = data.error || "Invalid email or password";
+                    errEl.classList.remove("hidden");
+                    return;
+                }
+                await handleAuthSuccess(data);
+            } catch (_) {
+                errEl.innerText = "Cannot reach Auth Service";
+                errEl.classList.remove("hidden");
+            }
+        }
+
+        async function submitRegister(event) {
+            event.preventDefault();
+            const errEl = document.getElementById("registerError");
+            errEl.classList.add("hidden");
+
+            const name = document.getElementById("registerName").value;
+            const email = document.getElementById("registerEmail").value;
+            const password = document.getElementById("registerPassword").value;
+
+            try {
+                const res = await fetch("/api/auth/register", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name, email, password })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    errEl.innerText = data.error || "Registration failed";
+                    errEl.classList.remove("hidden");
+                    return;
+                }
+                await handleAuthSuccess(data);
+            } catch (_) {
+                errEl.innerText = "Cannot reach Auth Service";
+                errEl.classList.remove("hidden");
+            }
+        }
+
+        async function logout() {
+            localStorage.removeItem(TOKEN_KEY);
+            localStorage.removeItem(USER_KEY);
+            currentUser = null;
+            updateAuthUi();
+            allCourses = allCourses.map(c => ({ ...c, saved: false }));
+            renderCourses(filteredCourses());
+        }
+
+        async function syncFavoritesFromProfile() {
+            const userId = getActiveUserId();
+            if (!userId) {
+                allCourses = allCourses.map(c => ({ ...c, saved: false }));
+                return;
+            }
+            try {
+                const res = await fetch(`/api/profile/${encodeURIComponent(userId)}`);
+                if (res.ok) {
+                    const profile = await res.json();
+                    const favSet = new Set(profile.favoriteCourseIds || []);
+                    allCourses = allCourses.map(c => ({ ...c, saved: favSet.has(c.id) }));
+                }
+            } catch (_) {}
+        }
+
+        function filteredCourses() {
+            const q = document.getElementById("searchInput").value.toLowerCase();
+            return allCourses.filter(c => c.title.toLowerCase().includes(q) || c.description.toLowerCase().includes(q));
+        }
 
         async function loadCourses() {
             try {
@@ -57,7 +303,9 @@
             } catch (err) {
                 console.log("Using default courses list");
             }
-            renderCourses(allCourses);
+            await restoreSession();
+            await syncFavoritesFromProfile();
+            renderCourses(filteredCourses());
         }
 
         function renderCourses(courses) {
@@ -72,7 +320,7 @@
                     <div class="p-6">
                         <div class="flex justify-between items-start mb-2">
                             <span class="text-xs font-semibold bg-indigo-50 text-indigo-600 px-2.5 py-1 rounded-md">${course.category || 'Course'}</span>
-                            <button onclick="toggleSave('${course.id}')" class="text-slate-400 hover:text-rose-500 transition-colors text-lg">
+                            <button onclick="toggleSave('${course.id}')" title="${isAuthenticated() ? 'Save course' : 'Sign in to save courses'}" class="text-slate-400 hover:text-rose-500 transition-colors text-lg">
                                 ${course.saved ? '❤️' : '🤍'}
                             </button>
                         </div>
@@ -81,7 +329,7 @@
                     </div>
                     <div class="px-6 pb-6 pt-4 border-t border-slate-100 flex items-center justify-between">
                         <span class="text-xl font-extrabold text-slate-900">$${course.price}</span>
-                        <button onclick="buyCourse('${course.id}', ${course.price})" 
+                        <button onclick="buyCourse('${course.id}', ${course.price})"
                             class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors shadow-sm">
                             Buy Now
                         </button>
@@ -91,20 +339,36 @@
             });
         }
 
-        function toggleSave(id) {
-            const c = allCourses.find(item => item.id === id);
-            if (c) {
-                c.saved = !c.saved;
-                renderCourses(allCourses);
+        async function toggleSave(id) {
+            const userId = getActiveUserId();
+            if (!userId) {
+                openAuthModal("login", "Please sign in or create an account to save favorite courses.");
+                return;
             }
+            try {
+                const res = await fetch(`/api/profile/${encodeURIComponent(userId)}/favorites/${encodeURIComponent(id)}`, {
+                    method: "POST"
+                });
+                if (res.ok) {
+                    const profile = await res.json();
+                    const favSet = new Set(profile.favoriteCourseIds || []);
+                    allCourses = allCourses.map(item => ({ ...item, saved: favSet.has(item.id) }));
+                    renderCourses(filteredCourses());
+                }
+            } catch (_) {}
         }
 
         async function buyCourse(courseId, amount) {
+            const userId = getActiveUserId();
+            if (!userId) {
+                openAuthModal("login", "Please sign in or create an account to purchase a course.");
+                return;
+            }
             try {
                 const response = await fetch('/api/payments/buy', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ courseId, userId: "margarita_dev", amount })
+                    body: JSON.stringify({ courseId, userId, amount })
                 });
                 const data = await response.json();
                 showNotification(`${data.message}\nTransaction ID: ${data.transactionId}`);
@@ -122,10 +386,8 @@
             document.getElementById("notificationModal").classList.add("hidden");
         }
 
-        document.getElementById("searchInput").addEventListener("input", (e) => {
-            const q = e.target.value.toLowerCase();
-            const filtered = allCourses.filter(c => c.title.toLowerCase().includes(q) || c.description.toLowerCase().includes(q));
-            renderCourses(filtered);
+        document.getElementById("searchInput").addEventListener("input", () => {
+            renderCourses(filteredCourses());
         });
 
         loadCourses();
