@@ -25,6 +25,12 @@ data:
             proxy_set_header X-Real-IP $remote_addr;
         }
 
+        location /api/activity {
+            proxy_pass http://activity-consumer:5004;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+        }
+
         location /api/courses {
             proxy_pass http://course-service:5000;
             proxy_set_header Host $host;
@@ -490,6 +496,9 @@ spec:
         - name: payment-service
           image: magakharatyan/edu-payment-service:latest
           imagePullPolicy: Always
+          env:
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: "kafka:9092"
           ports:
             - containerPort: 5001
 ---
@@ -554,6 +563,9 @@ spec:
         - name: profile-service
           image: magakharatyan/edu-profile-service:latest
           imagePullPolicy: Always
+          env:
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: "kafka:9092"
           ports:
             - containerPort: 5003
 ---
@@ -614,3 +626,38 @@ spec:
     - port: 80
       targetPort: 80
       nodePort: 30080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: activity-consumer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: activity-consumer
+  template:
+    metadata:
+      labels:
+        app: activity-consumer
+    spec:
+      containers:
+        - name: activity-consumer
+          image: magakharatyan/edu-activity-consumer:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: "kafka:9092"
+          ports:
+            - containerPort: 5004
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: activity-consumer
+spec:
+  selector:
+    app: activity-consumer
+  ports:
+    - port: 5004
+      targetPort: 5004
